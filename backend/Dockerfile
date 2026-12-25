@@ -1,0 +1,21 @@
+FROM python:3.12-slim
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system cortex \
+    && useradd --system --gid cortex --home-dir /app cortex
+
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY app ./app
+COPY workers ./workers
+COPY migrations ./migrations
+COPY alembic.ini .
+RUN mkdir -p /data/uploads && chown -R cortex:cortex /app /data
+
+USER cortex
+
+EXPOSE 8000
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
